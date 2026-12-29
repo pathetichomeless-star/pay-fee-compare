@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayFeeCompare — Reverse Payout &amp; Cross-Border Fee Calculator (Payoneer, Wise, Stripe, PayPal)</title>
+  <meta name="description" content="Free reverse gross-up and payout fee comparison calculator for Wise, Payoneer, Stripe, PayPal, Paddle, and Upwork. Find out what to invoice to receive an exact net payout.">
+  <meta property="og:title" content="PayFeeCompare — Reverse Payout &amp; Cross-Border Fee Calculator">
+  <meta property="og:description" content="Compare exact invoice gross-up amounts and cross-border FX fees across Wise, Payoneer, Stripe, PayPal, Paddle, and Upwork. 100% client-side.">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://pathetichomeless-star.github.io/pay-fee-compare/">
+  <meta property="og:url" content="https://pathetichomeless-star.github.io/pay-fee-compare/">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "PayFeeCompare",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Free client-side reverse fee gross-up and net payout comparison calculator for cross-border freelancers and software sellers."
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why does simply adding 2.9% to an invoice leave me short of my target net payout?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Payment processors charge their percentage fee on the total gross invoice amount—including the extra fee you added. To net an exact target amount, divide (Target Net + Fixed Fee) by (1 - Total Percentage Rate)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which cross-border payment method usually has the lowest fees for international freelancers?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Local bank receiving accounts like Wise or Payoneer ACH transfers generally cost significantly less than credit card links (Stripe, Payoneer Card) or PayPal commercial invoices, especially when currency conversion is involved."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I edit the default fee percentages for my country or custom enterprise rate?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Expand the Editable Fee Schedules panel to change any gateway's base percentage, fixed fee, international surcharge, or FX markup. Changes save locally in your browser."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is Paddle listed with a higher 5% + $0.50 base fee?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Paddle operates as a Merchant of Record (MoR), meaning it handles global VAT, GST, and sales tax registration, collection, and remittance on your behalf in addition to card processing."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">PF</span>
+        <div>
+          <h1 class="brand-title">PayFeeCompare</h1>
+          <p class="brand-sub">Reverse Invoice Gross-Up &amp; Cross-Border Payout Calculator</p>
+        </div>
+      </div>
+      <div class="privacy-pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>100% Client-Side &middot; Editable Fee Schedules</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- CONTROLS CARD -->
+    <section class="card controls-card" aria-label="Calculator controls">
+      <div class="mode-bar" role="tablist" aria-label="Calculation direction">
+        <button type="button" class="mode-btn active" role="tab" aria-selected="true" id="mode-reverse" data-mode="reverse">
+          Reverse Gross-Up <span class="mode-sub">(Target Net &rarr; Invoice Amount)</span>
+        </button>
+        <button type="button" class="mode-btn" role="tab" aria-selected="false" id="mode-forward" data-mode="forward">
+          Forward Payout <span class="mode-sub">(Invoice Amount &rarr; Net Received)</span>
+        </button>
+      </div>
+
+      <div class="presets-row" aria-label="Quick scenarios">
+        <span class="presets-label">Quick presets:</span>
+        <button type="button" class="preset-chip" data-amount="500" data-intl="0" data-fx="0">$500 US Freelance</button>
+        <button type="button" class="preset-chip" data-amount="1000" data-intl="1" data-fx="1">$1,000 Cross-Border (FX)</button>
+        <button type="button" class="preset-chip" data-amount="499" data-intl="1" data-fx="0">$499 Software License</button>
+        <button type="button" class="preset-chip" data-amount="2500" data-intl="1" data-fx="1">$2,500 Agency Retainer</button>
+      </div>
+
+      <div class="inputs-grid">
+        <div class="form-group amount-group">
+          <label for="amount-input" id="amount-label">Target Net Payout You Want to Keep</label>
+          <div class="amount-box">
+            <select id="currency-select" class="currency-select" aria-label="Currency">
+              <option value="$" selected>USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+            </select>
+            <input type="number" id="amount-input" class="amount-input mono" min="1" max="10000000" step="10" value="1000">
+          </div>
+        </div>
+
+        <label class="toggle-card" for="toggle-intl">
+          <input type="checkbox" id="toggle-intl" checked>
+          <div>
+            <strong>International Client / Card</strong>
+            <span>Adds cross-border card or receiving surcharge where applicable.</span>
+          </div>
+        </label>
+
+        <label class="toggle-card" for="toggle-fx">
+          <input type="checkbox" id="toggle-fx" checked>
+          <div>
+            <strong>Currency Conversion (FX Markup)</strong>
+            <span>Includes typical FX spread when withdrawing to another currency.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- WINNER HIGHLIGHT BANNER -->
+    <section class="winner-banner" aria-live="polite">
+      <div class="winner-main">
+        <span class="winner-eyebrow" id="winner-eyebrow">Lowest Total Fee</span>
+        <h2 class="winner-title" id="winner-title">Wise (Local Receiving)</h2>
+        <p class="winner-desc" id="winner-desc">Invoice $1,009.90 to keep $1,000.00 net (0.98% effective fee).</p>
+      </div>
+      <div class="winner-savings">
+        <div class="saving-stat">
+          <span>Saved vs. Highest Fee</span>
+          <strong class="mono" id="winner-save-one">$0.00</strong>
+        </div>
+        <div class="saving-stat">
+          <span>Est. Annual Savings (12 invoices)</span>
+          <strong class="mono" id="winner-save-year">$0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARISON TABLE -->
+    <section class="card table-card" aria-label="Gateway comparison table">
+      <div class="card-head">
+        <div>
+          <h2>Side-by-Side Payout Comparison</h2>
+          <p class="hint" id="table-subtitle">Sorted from lowest invoice gross-up to highest. Reference schedules only — verify exact fees inside your account.</p>
+        </div>
+        <span class="formula-pill mono" id="formula-pill">Gross = (Net + Fixed) / (1 &minus; Rate)</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Payment Gateway</th>
+              <th class="num-col">Invoice (Gross)</th>
+              <th class="num-col">Total Fees</th>
+              <th class="num-col">Effective %</th>
+              <th class="num-col">Net Received</th>
+              <th class="action-col">Invoice Note</th>
+            </tr>
+          </thead>
+          <tbody id="compare-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- EDITABLE RATES ACCORDION -->
+    <section class="card rates-card">
+      <details id="rates-details">
+        <summary class="rates-summary">
+          <div>
+            <strong>Customize Gateway Fee Schedules (Saved Locally)</strong>
+            <span class="hint">Adjust Base %, Fixed Fee, International %, or FX Markup % for your exact region or negotiated tier.</span>
+          </div>
+          <span class="summary-cta">Edit Rates &darr;</span>
+        </summary>
+        <div class="rates-editor-body">
+          <div class="rates-editor-toolbar">
+            <span class="hint">Changes recalculate the table immediately and persist in browser <code>localStorage</code>.</span>
+            <button type="button" class="btn btn-ghost" id="btn-reset-rates">Reset Default Rates</button>
+          </div>
+          <div class="table-wrap">
+            <table class="rates-table">
+              <thead>
+                <tr>
+                  <th>Gateway</th>
+                  <th class="num-col">Base %</th>
+                  <th class="num-col">Fixed Fee</th>
+                  <th class="num-col">Intl %</th>
+                  <th class="num-col">FX Markup %</th>
+                </tr>
+              </thead>
+              <tbody id="rates-editor-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- SEO GUIDE & FAQ -->
+    <article class="card guide-section">
+      <h2>How Reverse Invoice Gross-Up Works (And Why "Just Add 3%" Costs You Money)</h2>
+      <div class="guide-cols">
+        <div>
+          <h3>1. The Exact Reverse Fee Formula</h3>
+          <p>
+            Suppose you want to receive exactly <strong>$1,000.00 net</strong> on a card processor charging <code>2.9% + $0.30</code>. If you simply add 2.9% plus $0.30 and invoice <code>$1,029.30</code>, the processor applies 2.9% to the inflated total—charging <code>$30.15</code> and leaving you with <code>$999.15</code>. On $50,000+ of cross-border invoices with international and FX fees combined, that shortcut quietly leaks hundreds of dollars a year.
+          </p>
+          <p>
+            The exact algebraic reverse formula solves for the gross invoice amount so that after every percentage cut and fixed fee is deducted, you hit your exact target net payout:
+          </p>
+          <div class="math-block mono">
+            Gross Invoice = (Target Net + Fixed Fee) / (1 &minus; Total Percentage Rate)
+          </div>
+          <p>
+            When international card surcharges (for example +1.5%) and currency conversion markups (for example +1% to +3.5%) apply, add those decimal rates directly into <code>Total Percentage Rate</code> in the denominator.
+          </p>
+        </div>
+        <div>
+          <h3>2. Comparing Cross-Border Gateways in Practice</h3>
+          <ul class="guide-list">
+            <li><strong>Wise &amp; Payoneer Local Receiving Accounts:</strong> Best for recurring B2B retainers and larger invoices. Clients pay via local ACH, SEPA, or Faster Payments, avoiding 3%–5% card interchange fees.</li>
+            <li><strong>Payoneer Payment Link &amp; Stripe Card:</strong> Best for fast one-click client checkout when the buyer insists on paying by corporate credit card. Watch international card + FX add-ons on cross-border sales.</li>
+            <li><strong>PayPal Commercial Invoice:</strong> Universally recognized by small business buyers, but cross-border payments plus PayPal's currency conversion spread often push effective fees above 7%–8%.</li>
+            <li><strong>Paddle (Merchant of Record):</strong> Higher headline rate (5% + $0.50), yet often cheaper in total compliance cost for global software licenses because Paddle collects and remits VAT/GST/sales tax worldwide.</li>
+            <li><strong>Upwork:</strong> Convenient escrow and client discovery, at a flat 10% freelancer service fee—useful as a baseline when deciding when to graduate direct clients onto standalone invoicing.</li>
+          </ul>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <h3>Frequently Asked Questions</h3>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h4>Are these gateway fees exact for every country?</h4>
+          <p>Fee schedules vary by merchant country, card type (consumer vs. corporate/Amex), and monthly volume. Use the built-in <strong>Customize Gateway Fee Schedules</strong> drawer to plug in your account's exact contract numbers.</p>
+        </div>
+        <div class="faq-item">
+          <h4>What does "Copy Invoice Note" generate?</h4>
+          <p>It copies a concise, client-ready line explaining the subtotal, processing fee breakdown, and total payable amount so you can paste it directly into an invoice memo or billing email.</p>
+        </div>
+        <div class="faq-item">
+          <h4>Does PayFeeCompare charge anything or require a login?</h4>
+          <p>No. Every calculation runs instantaneously in your browser with zero signups, zero usage caps, and zero financial data transmitted to any server.</p>
+        </div>
+        <div class="faq-item">
+          <h4>When should I toggle "Currency Conversion (FX Markup)" on?</h4>
+          <p>Turn it on whenever the invoice currency (for example USD) differs from the local bank currency you withdraw into (for example EUR, GBP, CNY, INR, or BRL). Turn it off if you hold and spend funds in the same currency.</p>
+        </div>
+        <div class="faq-item">
+          <h4>Why does Stripe sometimes cost more than 2.9% + $0.30?</h4>
+          <p>Standard domestic US cards start at 2.9% + $0.30, while international cards typically add +1.5% and currency conversion adds another +1.0%.</p>
+        </div>
+        <div class="faq-item">
+          <h4>How are rows sorted in the comparison table?</h4>
+          <p>In Reverse Gross-Up mode, gateways are sorted from lowest required invoice amount to highest. In Forward Payout mode, gateways are sorted from highest net payout received to lowest.</p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>PayFeeCompare &middot; Free client-side cross-border fee calculator &middot; Zero signup required.</span>
+      <span>Reference rates only — always verify live pricing and FX spreads in your payment provider dashboard.</span>
+    </div>
+  </footer>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
